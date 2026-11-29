@@ -1,9 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Package, Heart, ChevronRight } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { useUser, useClerk } from "@clerk/tanstack-start";
+import { Package, Heart, ChevronRight, LogOut, Loader2, Sparkles, User as UserIcon } from "lucide-react";
+import { toast } from "sonner";
 import { formatINR } from "@/lib/catalog";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Eyebrow } from "@/components/site/ui-bits";
 import { useCartStore } from "@/stores/shop-store";
+import { isClerkConfigured } from "@/lib/clerk";
 
 export const Route = createFileRoute("/account")({
   component: AccountPage,
@@ -16,16 +20,83 @@ export const Route = createFileRoute("/account")({
 });
 
 function AccountPage() {
+  const navigate = useNavigate();
+  const { isLoaded, isSignedIn, user } = useUser();
+  const { signOut } = useClerk();
   const orders = useCartStore((s) => s.orders);
   const wishlist = useCartStore((s) => s.wishlist);
+
+  const clerkReady = isClerkConfigured();
+
+  // Authentication Protection Guard
+  useEffect(() => {
+    if (clerkReady && isLoaded && !isSignedIn) {
+      navigate({
+        to: "/login",
+        search: { redirect: "/account" },
+      });
+    }
+  }, [clerkReady, isLoaded, isSignedIn, navigate]);
+
+  // Loading state while verifying Clerk session
+  if (clerkReady && !isLoaded) {
+    return (
+      <SiteLayout>
+        <div className="mx-auto max-w-[1600px] px-6 py-24 text-center lg:px-10">
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#C3A46B]" />
+          <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#88847D]">
+            Authenticating Atelier Session...
+          </p>
+        </div>
+      </SiteLayout>
+    );
+  }
+
+  const displayName = user
+    ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || user.username || "Patron"
+    : "Patron";
+  const userEmail = user?.primaryEmailAddress?.emailAddress;
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      toast.success("Signed out successfully");
+      navigate({ to: "/login" });
+    } catch {
+      toast.error("Failed to sign out");
+    }
+  };
 
   return (
     <SiteLayout>
       <div className="mx-auto max-w-[1600px] px-6 py-16 lg:px-10 lg:py-24">
-        <Eyebrow>Your account</Eyebrow>
-        <h1 className="mt-3 font-display text-4xl tracking-tight text-[#111111] sm:text-5xl">
-          Welcome back.
-        </h1>
+        {/* Patron Greeting Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 pb-8 border-b border-[#111111]/10">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#C3A46B] mb-2">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Atelier Patron Profile</span>
+            </div>
+            <h1 className="font-display text-4xl tracking-tight text-[#111111] sm:text-5xl">
+              Welcome back, {displayName}.
+            </h1>
+            {userEmail && (
+              <p className="mt-2 text-xs text-[#88847D] tracking-wide font-sans">
+                Signed in with <span className="text-[#111111] font-medium">{userEmail}</span>
+              </p>
+            )}
+          </div>
+
+          {isSignedIn && (
+            <button
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-2 border border-[#111111]/15 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#111111] hover:border-red-300 hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer self-start sm:self-auto"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          )}
+        </div>
 
         <div className="mt-12 grid gap-6 sm:grid-cols-2">
           {/* Orders card */}

@@ -3,6 +3,29 @@ import { Instagram, Facebook, Twitter, Youtube } from "lucide-react";
 import { CATEGORIES, COLLECTIONS } from "@/lib/catalog";
 import { NewsletterForm } from "./newsletter-form";
 
+const SOCIAL_LINKS = [
+  {
+    Icon: Instagram,
+    href: "https://www.instagram.com/aurelle.jewels/",
+    label: "Follow AURELLE on Instagram",
+  },
+  {
+    Icon: Facebook,
+    href: "https://www.facebook.com/aurelle.jewels/",
+    label: "Follow AURELLE on Facebook",
+  },
+  {
+    Icon: Twitter,
+    href: "https://twitter.com/aurelle_jewels",
+    label: "Follow AURELLE on Twitter / X",
+  },
+  {
+    Icon: Youtube,
+    href: "https://www.youtube.com/@aurelle.jewels",
+    label: "Subscribe to AURELLE on YouTube",
+  },
+];
+
 const HELP_LINKS = [
   { label: "Contact Us", to: "/pages/$slug", params: { slug: "contact" } },
   { label: "Shipping Policy", to: "/pages/$slug", params: { slug: "shipping" } },
@@ -53,11 +76,13 @@ export function Footer() {
               <NewsletterForm dark />
             </div>
             <div className="mt-8 flex gap-4">
-              {[Instagram, Facebook, Twitter, Youtube].map((Icon, i) => (
+              {SOCIAL_LINKS.map(({ Icon, href, label }) => (
                 <a
-                  key={i}
-                  href="#"
-                  aria-label="Social link"
+                  key={href}
+                  href={href}
+                  aria-label={label}
+                  target="_blank"
+                  rel="noreferrer noopener"
                   className="flex h-10 w-10 items-center justify-center border border-[#F8F5F0]/20 text-[#E8E0D6]/70 transition-colors hover:border-[#C3A46B] hover:text-[#C3A46B]"
                 >
                   <Icon className="h-4 w-4" />

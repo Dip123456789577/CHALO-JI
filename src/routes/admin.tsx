@@ -1,10 +1,12 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Package, ShoppingBag, Users } from "lucide-react";
+import { useUser } from "@clerk/tanstack-start";
+import { ArrowLeft, Package, ShoppingBag, Users, Loader2 } from "lucide-react";
 import { PRODUCTS, formatINR } from "@/lib/catalog";
 import { SiteLayout } from "@/components/site/site-layout";
 import { Eyebrow } from "@/components/site/ui-bits";
 import { useCartStore } from "@/stores/shop-store";
+import { isClerkConfigured } from "@/lib/clerk";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin")({
@@ -17,9 +19,21 @@ export const Route = createFileRoute("/admin")({
 type Tab = "overview" | "orders" | "products" | "subscribers";
 
 function AdminPage() {
+  const navigate = useNavigate();
+  const { isLoaded, isSignedIn } = useUser();
   const [tab, setTab] = useState<Tab>("overview");
   const orders = useCartStore((s) => s.orders);
   const [newsletter, setNewsletter] = useState<string[]>([]);
+  const clerkReady = isClerkConfigured();
+
+  useEffect(() => {
+    if (clerkReady && isLoaded && !isSignedIn) {
+      navigate({
+        to: "/login",
+        search: { redirect: "/admin" },
+      });
+    }
+  }, [clerkReady, isLoaded, isSignedIn, navigate]);
 
   useEffect(() => {
     try {
@@ -28,6 +42,16 @@ function AdminPage() {
       setNewsletter([]);
     }
   }, []);
+
+  if (clerkReady && !isLoaded) {
+    return (
+      <SiteLayout>
+        <div className="mx-auto max-w-[1600px] px-6 py-24 text-center lg:px-10">
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#C3A46B]" />
+        </div>
+      </SiteLayout>
+    );
+  }
 
   const stats = useMemo(() => {
     const revenue = orders.reduce((sum, o) => sum + o.total, 0);

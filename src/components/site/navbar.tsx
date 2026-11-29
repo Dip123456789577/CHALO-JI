@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { Heart, LogOut, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { useUser, useClerk } from "@clerk/tanstack-start";
+import { toast } from "sonner";
+import { UserNav } from "./user-nav";
 import { CATEGORIES, COLLECTIONS, PRODUCTS, type CategorySlug } from "@/lib/catalog";
 import { useCartStore, cartCount } from "@/stores/shop-store";
 import { cn } from "@/lib/utils";
@@ -40,6 +43,8 @@ function MegaPanel({
 }
 
 export function Navbar() {
+  const { isSignedIn, user } = useUser();
+  const { signOut } = useClerk();
   const [scrolled, setScrolled] = useState(false);
   const [openMenu, setOpenMenu] = useState<"shop" | "collections" | null>(null);
   const items = useCartStore((s) => s.items);
@@ -180,18 +185,7 @@ export function Navbar() {
             >
               <Search className="h-5 w-5" />
             </button>
-            <Link
-              to="/account"
-              className={cn(
-                "hidden transition-colors sm:block",
-                dark
-                  ? "text-[#111111] hover:text-[#C3A46B]"
-                  : "text-[#F8F5F0] hover:text-[#C3A46B]",
-              )}
-              aria-label="Account"
-            >
-              <User className="h-5 w-5" />
-            </Link>
+            <UserNav dark={dark} />
             <Link
               to="/wishlist"
               className={cn(
@@ -334,7 +328,7 @@ export function Navbar() {
                       src={c.image}
                       alt={c.name}
                       loading="lazy"
-                      className="aspect-[3/4] w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      className="aspect-3/4 w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                   </div>
                   <p className="mt-3 text-center text-xs font-semibold uppercase tracking-[0.18em] text-[#111111] group-hover:text-[#C3A46B]">
@@ -396,7 +390,33 @@ export function Navbar() {
             onClick={() => setMobileMenuOpen(false)}
           />
           <MobileLink to="/wishlist" label="Wishlist" onClick={() => setMobileMenuOpen(false)} />
-          <MobileLink to="/account" label="Account" onClick={() => setMobileMenuOpen(false)} />
+
+          {isSignedIn && user ? (
+            <div className="mt-4 border-t border-[#F8F5F0]/10 pt-4 space-y-1">
+              <p className="eyebrow text-[#C3A46B] mb-2">
+                Patron: {user.firstName || user.username || "Member"}
+              </p>
+              <MobileLink to="/account" label="My Account" onClick={() => setMobileMenuOpen(false)} />
+              <MobileLink to="/account/orders" label="Order History" onClick={() => setMobileMenuOpen(false)} />
+              <button
+                type="button"
+                onClick={async () => {
+                  setMobileMenuOpen(false);
+                  await signOut();
+                  toast.success("Signed out successfully");
+                }}
+                className="mt-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-red-400 hover:text-red-300 py-3"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          ) : (
+            <div className="mt-4 border-t border-[#F8F5F0]/10 pt-4 space-y-1">
+              <MobileLink to="/login" label="Sign In" onClick={() => setMobileMenuOpen(false)} />
+              <MobileLink to="/sign-up" label="Create Account" onClick={() => setMobileMenuOpen(false)} />
+            </div>
+          )}
         </nav>
       </div>
     </>
